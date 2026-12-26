@@ -12,17 +12,23 @@ Corrige um bug do Battlefield 2 (1.50): depois de fazer logout e logar de novo, 
 ## Como usar
 
 1. Feche o jogo e o BF2Hub.
-2. Baixe o `BF2GraphicsFix-2.1.zip` na página **Releases** deste repositório e extraia.
-3. Coloque o `BF2GraphicsFix.exe` na pasta do Battlefield 2, ao lado do `BF2.exe`, e abra.
-4. Clique em **Sim** e aceite o pedido de administrador, se aparecer.
+2. Se você usou a versão 2.1 desta correção, abra o `BF2GraphicsFix.exe` de novo e clique em **Sim** para desfazer.
+3. Baixe o `BF2GraphicsFix-3.0.zip` na página **Releases** deste repositório e extraia.
+4. Copie a `dinput8.dll` para a pasta do Battlefield 2, ao lado do `BF2.exe`. Se já existir uma `dinput8.dll` ali, pare: ela é de outro mod e não deve ser substituída.
+5. Abra o jogo como sempre.
 
-Antes de alterar, o programa salva uma cópia chamada `BF2.exe.backup-graphicsfix`. Para desfazer, abra de novo e clique em **Sim**.
+Para remover a correção, apague essa `dinput8.dll` da pasta do jogo.
+
+O próprio jogo carrega a DLL. Ela corrige só na memória, então não abre janela e o `BF2.exe` não é alterado. As chamadas do DirectInput são repassadas à `dinput8.dll` original do Windows.
 
 ## Antes de jogar online
 
-- A correção muda o hash do `BF2.exe`. Não se sabe como BF2Hub, PunkBuster ou servidores ranqueados reagem. Use por sua conta e risco.
-- Se for reverter o patch do BF2Hub, desfaça esta correção antes.
-- O programa não é assinado e altera outro programa, então o antivírus pode dar alerta. O código completo está em [`source`](source).
+- Um anti-cheat pode estranhar uma DLL que altera o jogo na memória. Não se sabe como PunkBuster ou servidores ranqueados reagem. Use por sua conta e risco.
+- A DLL não é assinada, então o antivírus pode dar alerta. O código completo está em [`source-dll`](source-dll).
+
+### Sobre a versão 2.1
+
+A versão 2.1 grava a correção de forma permanente no `BF2.exe`. Com isso, o BF2Hub Client mostra "Unknown file version" e não inicia o jogo, embora abrir o `BF2.exe` direto continue funcionando. A versão 3.0 é a recomendada.
 
 ## Causa do bug
 
@@ -34,15 +40,16 @@ A correção remove essa saída antecipada:
 | --- | --- | --- | --- |
 | `4B281D` | `B1C1D` | `74 33` (`je`) | `90 90` (`nop nop`) |
 
-O programa confere o código em volta antes e recusa qualquer arquivo diferente.
+As duas versões conferem o código em volta antes e não mudam nada se ele for diferente.
 
 ## Conteúdo
 
-- [`source`](source): código-fonte. Compile com MinGW-w64 executando `build.sh`.
+- [`source-dll`](source-dll): código-fonte da versão 3.0 (`dinput8.dll`). Compile com MinGW-w64 executando `build.sh`.
+- [`source`](source): código-fonte da versão 2.1 (correção permanente).
 - [`openbf2`](openbf2): patch equivalente para o [OpenBF2](https://github.com/B2BF/OpenBF2), feito sobre o commit `9fe4d7c`. Ainda não testado no jogo.
 - [`docs`](docs): relatório completo do bug em inglês e português.
 
-SHA-256 do `BF2GraphicsFix.exe` 2.1: `86aa4171961438098d0ce93bd4fd6e678d296e46558793054aaa02fb4fcb97c1`
+SHA-256 da `dinput8.dll` 3.0: `d40f0697e1a263c98d290c3b57f7ac194b0f9e1fe5856beccb90f0500a9eafd7`
 
 ## Créditos
 
