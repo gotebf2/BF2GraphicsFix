@@ -1,0 +1,54 @@
+diff --git a/Code/BF2/Game/VideoSettings.cpp b/Code/BF2/Game/VideoSettings.cpp
+index 820cc80..ef33bf5 100644
+--- a/Code/BF2/Game/VideoSettings.cpp
++++ b/Code/BF2/Game/VideoSettings.cpp
+@@ -83,7 +83,7 @@ void VideoSettingsData::write(std::ostream& stream) const
+ // (46 B): table, refcount 1, both records constructed, the restart flag cleared. The sixteen
+ // range values at +08..+44 are left to the allocator's contents by retail until setDefaults runs
+ // with a renderer; [CHOSEN, not recovered] they start at zero here so the getters are deterministic.
+-VideoSettings::VideoSettings() : m_refCount(1), m_optionRange(), m_restartRequired(false) {}
++VideoSettings::VideoSettings() : m_refCount(1), m_optionRange(), m_restartRequired(false), m_rendererStale(false) {}
+ 
+ //: the four strings in reverse order (pending antialiasing, pending resolution, current
+ // antialiasing, current resolution), which the compiler reproduces, then the free.
+@@ -135,7 +135,10 @@ bool VideoSettings::hasChanges() { return m_pending.differsFrom(m_current); }
+ bool VideoSettings::apply()
+ {
+     bool result = true;
+-    if (!hasChanges())
++    // Non-retail fix: retail returns whenever pending equals current. After a logout and a login
++    // with the same Video.con they are equal, yet setDefaults has already pushed the detected
++    // preset to the renderer, which then stays on it. Do not return early in that case.
++    if (!hasChanges() && !m_rendererStale)
+         return result;
+     if (needsRestart())
+         m_restartRequired = true;
+@@ -149,6 +152,8 @@ bool VideoSettings::apply()
+     options->apply();
+     readOptions(options);
+     m_current = m_pending;
++    if (!game)                 // with a game loaded applyToOptions pushes nothing
++        m_rendererStale = false;
+     return true;
+ }
+ 
+@@ -228,6 +233,7 @@ void VideoSettings::applyVideoOptionScheme(int /*unused*/)
+         return;
+     IVideoOptions* options = renderer->getVideoOptions();
+     options->applyQualityPreset(m_pending.videoOptionScheme);
++    m_rendererStale = true;    // non-retail fix, see apply()
+     readOptions(options);
+ }
+ 
+diff --git a/Code/BF2/Game/VideoSettings.h b/Code/BF2/Game/VideoSettings.h
+index a8f9fb0..dfb03b1 100644
+--- a/Code/BF2/Game/VideoSettings.h
++++ b/Code/BF2/Game/VideoSettings.h
+@@ -160,6 +160,7 @@ private:
+     VideoSettingsData m_current;             //+48: the applied record; getSettingsScript writes it
+     VideoSettingsData m_pending;             //+A8: the edited record
+     bool m_restartRequired;                  //+108: apply sets it when needsRestart()
++    bool m_rendererStale;                    // non-retail fix, in retail's tail padding: a preset reached the renderer after m_current was applied
+ };
+ 
+ } }
